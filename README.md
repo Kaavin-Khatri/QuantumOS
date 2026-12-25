@@ -26,6 +26,20 @@ cp ../.env.example ../.env     # then add your key
 uvicorn main:app --reload
 ```
 
+## Run the interface
+
+You need Node 20.9 or newer. In a second terminal:
+
+```bash
+cd quantumos/frontend
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. To see a sample battle without a key or the API, open http://localhost:3000/battle?demo=true.
+
+## API
+
 | Route | What it does |
 | --- | --- |
 | `POST /api/run` | Runs a battle for `{"task": "..."}` and saves it |
@@ -43,4 +57,4 @@ The tests use a stand-in for Groq, so they need no key.
 
 ## Built with
 
-Python, FastAPI, Groq and SQLite.
+Next.js, React and Tailwind CSS for the interface. Python, FastAPI, Groq and SQLite for the API.
