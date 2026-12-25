@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense, useState, useEffect } from "react";
+import React, { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/landing/Navbar";
 import { TaskInput } from "@/components/battle/TaskInput";
@@ -22,12 +22,14 @@ export default function BattlePage() {
 
 function BattleArena() {
   const searchParams = useSearchParams();
-  const [phase, setPhase] = useState<"Idle" | "Plan" | "Battle" | "Judge" | "Validate" | "Done">("Idle");
+  const [phase, setPhase] = useState<"Idle" | "Plan" | "Battle" | "Judge" | "Validate" | "Done" | "Failed">("Idle");
   const [statusText, setStatusText] = useState("");
-  const [plan, setPlan] = useState<any>(null);
+  const socket = useRef<WebSocket | null>(null);
   const [implementations, setImplementations] = useState<any[]>([]);
   const [judgment, setJudgment] = useState<any>(null);
   const [validation, setValidation] = useState<any>(null);
+
+  useEffect(() => () => socket.current?.close(), []);
 
   useEffect(() => {
     if (searchParams.get("demo") === "true") {
@@ -35,48 +37,63 @@ function BattleArena() {
     }
   }, [searchParams]);
 
-  const handleRunBattle = async (task: string) => {
+  const handleRunBattle = (task: string) => {
+    let finished = 0;
     setPhase("Plan");
     setStatusText("Planning approach...");
-    setPlan(null);
     setImplementations([]);
     setJudgment(null);
     setValidation(null);
 
-    try {
-      const res = await fetch(`${API}/api/run`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ task }),
-      });
-      
-      if (!res.ok) throw new Error("Failed to run battle");
-      
-      const data = await res.json();
-      
-      setPhase("Done");
-      setStatusText("Battle complete!");
-      setPlan(data.plan);
-      setImplementations(data.implementations);
-      setJudgment(data.judgment);
-      setValidation(data.validation);
-      
-    } catch (e) {
-      console.error(e);
-      setPhase("Done");
-      setStatusText("Error running battle. Ensure backend is running.");
-    }
+    socket.current?.close();
+    const ws = new WebSocket(`${API.replace(/^http/, "ws")}/api/ws/battle`);
+    socket.current = ws;
+    let ended = false;
+    const fail = (text: string) => {
+      if (ended || socket.current !== ws) return;
+      ended = true;
+      setPhase("Failed");
+      setStatusText(text);
+    };
+
+    ws.onopen = () => ws.send(JSON.stringify({ task }));
+    ws.onerror = () => fail("Cannot reach the API. Is it running?");
+    ws.onclose = () => fail("The connection closed before the battle finished.");
+    ws.onmessage = (message) => {
+      if (socket.current !== ws) return;
+      const { type, data } = JSON.parse(message.data);
+      if (type === "plan") {
+        setPhase("Battle");
+        setStatusText("Six agents are writing...");
+      } else if (type === "implementation") {
+        setImplementations((all) => [...all, data]);
+        setStatusText(`${data.agent} ${data.error ? "failed" : "finished"}`);
+        if (++finished === 6) setPhase("Judge");
+      } else if (type === "judgment") {
+        setJudgment(data);
+        setPhase("Validate");
+        setStatusText("Checking the winner...");
+      } else if (type === "validation") {
+        setValidation(data);
+      } else if (type === "done") {
+        ended = true;
+        setPhase("Done");
+        setStatusText("Battle complete!");
+      } else if (type === "error") {
+        fail(data);
+      }
+    };
   };
 
   const handleDemoTask = async () => {
+    socket.current?.close();
+    socket.current = null;
     setPhase("Plan");
     setStatusText("Loading seeded demo...");
     
     setTimeout(() => {
       setPhase("Done");
       setStatusText("Sample battle, no AI calls");
-      
-      setPlan({ subtasks: [{ title: "Setup JWT", files: ["auth.py", "main.py"] }] });
       
       const demoImpl = [
         { agent: "The Pragmatist", files: [], rationale: "Simple implementation" },
@@ -130,13 +147,13 @@ function BattleArena() {
       <div className="max-w-6xl mx-auto">
         <div className="mb-8">
           <h1 className="text-3xl font-bold font-geist mb-2">⚡ Battle Arena</h1>
-          <p className="text-gray-400">Submit a task. Six agents compete.</p>
+          <p className="text-gray-400">Submit a task. Watch six agents compete.</p>
         </div>
         
         <TaskInput 
           onRun={handleRunBattle} 
           onDemo={handleDemoTask} 
-          status={phase === "Done" ? "Done" : phase === "Idle" ? "Waiting" : "Running"}
+          status={phase === "Done" || phase === "Failed" ? phase : phase === "Idle" ? "Waiting" : "Running"}
           statusText={statusText}
         />
         

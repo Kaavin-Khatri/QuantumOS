@@ -34,7 +34,14 @@ Return ONLY valid JSON. No markdown fences. No explanation outside JSON.
     except Exception as e:
         return {"agent": agent["name"], "model": agent["model"], "files": [], "rationale": str(e), "tradeoffs": "parse error", "error": True}
 
-async def run_battle(task: str, plan: dict) -> list:
+async def stream_battle(task: str, plan: dict):
+    """Starts all six agents at once and yields each answer as it arrives."""
     client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
-    results = await asyncio.gather(*[run_single(client, task, plan, agent) for agent in AGENTS])
-    return list(results)
+    running = [asyncio.create_task(run_single(client, task, plan, agent)) for agent in AGENTS]
+    try:
+        for finished in asyncio.as_completed(running):
+            yield await finished
+    finally:
+        # If the viewer leaves early, stop the agents that are still working.
+        for job in running:
+            job.cancel()

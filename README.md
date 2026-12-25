@@ -11,6 +11,8 @@ Built for the OpenAI × Outskill AI Builders Hackathon, where it scored 88/100.
 3. **Judge:** reads the code and scores each answer out of ten for correctness, maintainability, simplicity and testability, then names one winner.
 4. **Validator:** parses the winner's Python files, so code with a syntax error is reported as a fail.
 
+The API sends each step over a WebSocket, so the page fills in while the agents work.
+
 One failed agent does not stop the others. If the judge fails, the first working answer wins.
 
 ## Run the API
@@ -43,13 +45,14 @@ Open http://localhost:3000. To see a sample battle without a key or the API, ope
 | Route | What it does |
 | --- | --- |
 | `POST /api/run` | Runs a battle for `{"task": "..."}` and saves it |
+| `WS /api/ws/battle` | Takes `{"task": "..."}` and sends the plan, each answer, the scores and the check as they finish |
 | `GET /api/run/{id}` | Returns a saved battle |
 | `GET /api/demo` | Returns a sample battle, with no AI calls |
 
 ## Tests
 
 ```bash
-pip install pytest
+pip install pytest httpx
 pytest backend/tests           # from the quantumos folder
 ```
 

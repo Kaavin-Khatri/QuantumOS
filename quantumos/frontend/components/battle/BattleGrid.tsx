@@ -13,7 +13,7 @@ export const AGENTS_META = [
 interface BattleGridProps {
   implementations: any[];
   judgment: any | null;
-  phase: "Idle" | "Plan" | "Battle" | "Judge" | "Validate" | "Done";
+  phase: "Idle" | "Plan" | "Battle" | "Judge" | "Validate" | "Done" | "Failed";
 }
 
 export function BattleGrid({ implementations, judgment, phase }: BattleGridProps) {

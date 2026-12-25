@@ -2,14 +2,14 @@ import React from "react";
 import { GlassCard } from "../ui/GlassCard";
 
 interface BattleTimelineProps {
-  currentPhase: "Idle" | "Plan" | "Battle" | "Judge" | "Validate" | "Done";
+  currentPhase: "Idle" | "Plan" | "Battle" | "Judge" | "Validate" | "Done" | "Failed";
 }
 
 export function BattleTimeline({ currentPhase }: BattleTimelineProps) {
   const phases = ["Plan", "Battle", "Judge", "Validate"];
   
   const getPhaseStatus = (phase: string) => {
-    if (currentPhase === "Idle") return "pending";
+    if (currentPhase === "Idle" || currentPhase === "Failed") return "pending";
     if (currentPhase === "Done") return "completed";
     
     const currentIndex = phases.indexOf(currentPhase as any);
