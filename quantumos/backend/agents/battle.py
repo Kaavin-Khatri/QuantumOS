@@ -4,12 +4,12 @@ import json
 from groq import AsyncGroq
 
 AGENTS = [
-    {"name": "The Pragmatist",  "model": "llama-3.3-70b-versatile",               "persona": "Ship the simplest working solution. No over-engineering. Minimal imports."},
-    {"name": "The Architect",   "model": "qwen/qwen3-32b",            "persona": "Build for scale. Clean abstractions, separation of concerns, production patterns."},
-    {"name": "The Speed Demon", "model": "openai/gpt-oss-120b",                "persona": "Fewest lines possible. Brute force if needed. Just make it work fast."},
-    {"name": "The Purist",      "model": "meta-llama/llama-4-scout-17b-16e-instruct",                  "persona": "Follow best practices strictly. PEP8, type hints, docstrings, no shortcuts."},
-    {"name": "The Veteran",     "model": "llama-3.3-70b-versatile",       "persona": "Write it like a senior engineer at a top company. Defensive code, edge cases covered."},
-    {"name": "The Reasoner",    "model": "qwen/qwen3-32b", "persona": "Reason about the problem step by step before writing any code. Then implement."},
+    {"name": "The Pragmatist",  "model": "openai/gpt-oss-120b",               "persona": "Ship the simplest working solution. No over-engineering. Minimal imports."},
+    {"name": "The Architect",   "model": "qwen/qwen3.8-27b",            "persona": "Build for scale. Clean abstractions, separation of concerns, production patterns."},
+    {"name": "The Speed Demon", "model": "openai/gpt-oss-20b",                "persona": "Fewest lines possible. Brute force if needed. Just make it work fast."},
+    {"name": "The Purist",      "model": "openai/gpt-oss-120b",                  "persona": "Follow best practices strictly. PEP8, type hints, docstrings, no shortcuts."},
+    {"name": "The Veteran",     "model": "openai/gpt-oss-120b",       "persona": "Write it like a senior engineer at a top company. Defensive code, edge cases covered."},
+    {"name": "The Reasoner",    "model": "qwen/qwen3.8-27b", "persona": "Reason about the problem step by step before writing any code. Then implement."},
 ]
 
 async def run_single(client, task, plan, agent):
@@ -22,7 +22,7 @@ Return ONLY valid JSON. No markdown fences. No explanation outside JSON.
         resp = await client.chat.completions.create(
             model=agent["model"],
             messages=[{"role": "user", "content": prompt}],
-            max_tokens=4000,
+            max_tokens=8000,
             temperature=0.3,
             response_format={"type": "json_object"}
         )

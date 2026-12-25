@@ -4,7 +4,7 @@ from groq import AsyncGroq
 
 async def plan_task(task: str) -> dict:
     client = AsyncGroq(api_key=os.getenv("GROQ_API_KEY"))
-    model = os.getenv("GROQ_PLANNER_MODEL", "llama3-70b-8192")
+    model = os.getenv("GROQ_PLANNER_MODEL", "openai/gpt-oss-120b")
     
     prompt = f"""You are a senior software engineer acting as a tech lead.
 Your job is to break down a coding task into a clear execution plan.
