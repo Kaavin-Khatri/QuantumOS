@@ -1,10 +1,12 @@
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+import logging
 import orchestrator
 import db
 import json
 import os
 
+logger = logging.getLogger(__name__)
 router = APIRouter()
 
 class TaskRequest(BaseModel):
@@ -24,10 +26,8 @@ async def run_task(request: TaskRequest):
         result["id"] = run_id
         return result
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        from fastapi import HTTPException
-        raise HTTPException(status_code=500, detail=traceback.format_exc())
+        logger.exception("Battle failed")
+        raise HTTPException(status_code=500, detail="The battle could not be completed.") from e
 
 @router.get("/run/{run_id}")
 async def get_run(run_id: int):
